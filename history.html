@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Prediction History · {{ project_title }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h1>Prediction History</h1>
+      <p class="muted">Saved scans for <strong>{{ user.full_name }}</strong> ({{ history_items|length }} records)</p>
+    </div>
+    <div class="history-controls">
+      <input type="search" id="historySearch" placeholder="Filter by produce or Healthy/Rotten…" />
+      <a href="{{ url_for('dashboard.dashboard_page') }}" class="btn btn-primary btn-sm">+ New Scan</a>
+    </div>
+  </div>
+
+  {% if history_items %}
+    <div class="table-wrap">
+      <table class="history-table" id="historyTable">
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>User</th>
+            <th>Predicted Produce</th>
+            <th>Condition</th>
+            <th>Confidence</th>
+            <th>Source</th>
+            <th>Date &amp; Time</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history_items %}
+            <tr data-id="{{ item.id }}" data-search="{{ (item.produce_name ~ ' ' ~ item.condition ~ ' ' ~ item.source)|lower }}">
+              <td>
+                <img src="{{ item.image_url }}" alt="{{ item.produce_name }}" class="table-thumb" loading="lazy" />
+              </td>
+              <td>{{ item.user_name }}</td>
+              <td><strong>{{ item.produce_name }}</strong><br /><small class="muted">{{ item.predicted_label }}</small></td>
+              <td>
+                <span class="cond-badge {{ 'healthy' if item.condition == 'Healthy' else 'rotten' }}">
+                  {{ item.condition }}
+                </span>
+              </td>
+              <td>
+                <strong>{{ "%.2f"|format(item.confidence) }}%</strong>
+                <div class="muted small-text">H: {{ "%.1f"|format(item.healthy_pct) }}% / R: {{ "%.1f"|format(item.unhealthy_pct) }}%</div>
+              </td>
+              <td><span class="source-pill">{{ item.source }}</span></td>
+              <td>{{ item.created_at }}</td>
+              <td>
+                <button type="button" class="btn btn-ghost btn-sm delete-history-btn" data-id="{{ item.id }}">Delete</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>No prediction history yet. Go to the <a href="{{ url_for('dashboard.dashboard_page') }}" class="text-link">Dashboard</a> to upload or scan produce.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

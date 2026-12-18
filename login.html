@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Login · {{ project_title }}{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <h1>Welcome Back</h1>
+    <p class="muted">Sign in to access the Fruit &amp; Vegetable Disease Detection Dashboard.</p>
+
+    <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" class="auth-form">
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" value="{{ email or '' }}" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="password">Password</label>
+          <a href="{{ url_for('auth.forgot_password') }}" class="text-link">Forgot password?</a>
+        </div>
+        <input id="password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Login</button>
+    </form>
+
+    <p class="auth-switch">
+      New user? <a href="{{ url_for('auth.register') }}" class="text-link">Create an account</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

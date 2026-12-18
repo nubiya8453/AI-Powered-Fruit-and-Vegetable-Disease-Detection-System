@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ project_title }}{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-copy">
+    <span class="pill">CNN + Independent Human Guard</span>
+    <h1>{{ project_title }}</h1>
+    <p class="lead">
+      Instant produce quality inspection using your trained 28-class Convolutional Neural Network.
+      Upload JPG/PNG photos or use live webcam detection with built-in human detection to keep every scan focused on fruits and vegetables.
+    </p>
+    <div class="hero-actions">
+      {% if user %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('dashboard.dashboard_page') }}">Open Dashboard</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('dashboard.history_page') }}">View Prediction History</a>
+      {% else %}
+        <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create Account</a>
+        <a class="btn btn-outline btn-lg" href="{{ url_for('auth.login') }}">Login to Dashboard</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-metrics">
+    <div class="metric-tile">
+      <span class="metric-num">{{ summary.num_classes }}</span>
+      <span class="metric-label">Trained Classes</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-num">96×96</span>
+      <span class="metric-label">CNN RGB Input</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-num">{{ summary.param_count }}</span>
+      <span class="metric-label">Model Parameters</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-num">2-Stage</span>
+      <span class="metric-label">Human Guard + CNN</span>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <article class="card feature-card">
+    <h3>Secure User Accounts</h3>
+    <p>Registration, login, password hashing, session protection, and password reset stored safely in SQLite.</p>
+  </article>
+  <article class="card feature-card">
+    <h3>Preserved Trained CNN</h3>
+    <p>Uses your exact <code>{{ summary.model_file }}</code> weights, <code>96×96</code> preprocessing, and 28 Healthy/Rotten labels unchanged.</p>
+  </article>
+  <article class="card feature-card">
+    <h3>Webcam Human Detection</h3>
+    <p>Separate lightweight person/face detection blocks human frames before the fruit classifier is ever called.</p>
+  </article>
+  <article class="card feature-card">
+    <h3>Prediction History</h3>
+    <p>Every classified upload or webcam capture is logged with its image, produce category, condition, confidence, and timestamp.</p>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Supported Fruits &amp; Vegetables (Healthy &amp; Rotten)</h2>
+  </div>
+  <div class="chip-grid">
+    {% for item in produces %}
+      <span class="chip">{{ item }}</span>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

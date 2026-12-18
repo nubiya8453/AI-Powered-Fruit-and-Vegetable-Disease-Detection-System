@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ project_title }}{% endblock %}
+
+{% block content %}
+<section class="dash-header card">
+  <div>
+    <span class="pill">Active Model: {{ summary.model_file }} ({{ summary.num_classes }} Classes · 96×96 RGB)</span>
+    <h1>Welcome, {{ user.full_name }}</h1>
+    <p class="muted">
+      Upload a fruit or vegetable photo or start your webcam for live disease detection with automatic human protection.
+    </p>
+  </div>
+  <div class="dash-meta">
+    <div class="status-chip">
+      <span class="dot ok"></span>
+      <span>CNN Ready ({{ summary.backend }})</span>
+    </div>
+    <div class="status-chip">
+      <span class="dot {{ 'ok' if human_detector_ready else 'warn' }}"></span>
+      <span>Human Guard: MediaPipe + ONNX</span>
+    </div>
+  </div>
+</section>
+
+<section class="workspace-grid">
+  <div class="card input-panel">
+    <div class="mode-tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="uploadTabBtn" role="tab" aria-selected="true">Image Upload</button>
+      <button type="button" class="tab-btn" id="webcamTabBtn" role="tab" aria-selected="false">Live Webcam</button>
+    </div>
+
+    <div id="uploadPane">
+      <div class="panel-actions">
+        <span class="muted">Formats: JPG, JPEG, PNG</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="clearUploadBtn" disabled>Clear</button>
+      </div>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload fruit or vegetable image">
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden />
+        <div id="dropzoneEmpty" class="dropzone-empty">
+          <div class="upload-icon">+</div>
+          <p class="drop-title">Drop JPG or PNG image here, click to browse, or paste (Ctrl+V)</p>
+          <p class="drop-hint">Automatically preprocessed to 96×96 RGB for the trained CNN</p>
+        </div>
+        <img id="previewImg" class="preview-img hidden" alt="Uploaded produce preview" />
+      </div>
+
+      <div id="uploadError" class="alert-box alert-danger hidden" role="alert"></div>
+    </div>
+
+    <div id="webcamPane" class="hidden">
+      <div class="panel-actions">
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary btn-sm" id="startCameraBtn">Start Camera</button>
+          <button type="button" class="btn btn-danger btn-sm hidden" id="stopCameraBtn">Stop Camera</button>
+          <button type="button" class="btn btn-outline btn-sm hidden" id="captureCameraBtn">Capture &amp; Save</button>
+        </div>
+        <label class="toggle-label">
+          <input type="checkbox" id="autoScanToggle" checked />
+          <span>Live Auto-Detect</span>
+        </label>
+      </div>
+
+      <div class="webcam-stage" id="webcamStage">
+        <div id="webcamPlaceholder" class="webcam-placeholder">
+          <p>Click <strong>Start Camera</strong> to request webcam access and begin live produce detection.</p>
+          <small class="muted">Human detection runs continuously before frames are sent to the fruit CNN.</small>
+        </div>
+        <video id="webcamVideo" class="hidden" autoplay playsinline muted></video>
+        <div id="humanOverlay" class="human-overlay hidden" role="alert">
+          Human Detected! Please Show a Fruit or Vegetable.
+        </div>
+        <canvas id="webcamCanvas" hidden></canvas>
+      </div>
+
+      <div class="webcam-footer">
+        <span id="detectorStateText" class="muted">Human Guard: Idle</span>
+        <span id="webcamScanStatus" class="muted">Camera off</span>
+      </div>
+
+      <div id="webcamError" class="alert-box alert-danger hidden" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="card result-panel">
+    <div class="card-head">
+      <h2>Prediction Results</h2>
+      <span id="inferenceLatency" class="latency-pill hidden">0 ms</span>
+    </div>
+
+    <div id="loadingIndicator" class="loading-box hidden" aria-live="polite">
+      <div class="spinner"></div>
+      <p>Running analysis…</p>
+    </div>
+
+    <div id="humanAlertCard" class="human-alert-card hidden" role="alert">
+      <div class="human-icon">!</div>
+      <h3>Human Detected! Please Show a Fruit or Vegetable.</h3>
+      <p>
+        Our independent person/face detector flagged a human in the frame.
+        This frame was <strong>not</strong> sent to the fruit classification CNN and is never classified as Healthy or Rotten.
+      </p>
+    </div>
+
+    <div id="noProduceCard" class="empty-state hidden">
+      <p id="noProduceMsg">Camera could not clearly detect a fruit or vegetable.</p>
+    </div>
+
+    <div id="resultEmpty" class="empty-state">
+      <p>Upload an image or start the live webcam to view fruit/vegetable classification results.</p>
+    </div>
+
+    <div id="resultContent" class="hidden">
+      <div class="prediction-hero">
+        <div>
+          <span class="eyebrow">Predicted Fruit / Vegetable</span>
+          <h3 id="resProduce">—</h3>
+          <span class="muted" id="resRawLabel">—</span>
+        </div>
+        <div class="prediction-right">
+          <span id="resConditionBadge" class="cond-badge">—</span>
+          <div class="conf-value" id="resConfidence">0.00%</div>
+          <small class="muted">Model Confidence</small>
+        </div>
+      </div>
+
+      <div class="breakdown-wrap">
+        <h4>Healthy vs. Rotten Probability Breakdown</h4>
+        <div class="bar-card">
+          <div class="bar-row">
+            <span>Healthy</span>
+            <strong id="resHealthyPct">0.00%</strong>
+          </div>
+          <div class="bar-track">
+            <div id="resHealthyBar" class="bar-fill healthy" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bar-card">
+          <div class="bar-row">
+            <span>Rotten (Unhealthy)</span>
+            <strong id="resUnhealthyPct">0.00%</strong>
+          </div>
+          <div class="bar-track">
+            <div id="resUnhealthyBar" class="bar-fill rotten" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Recent Prediction History</h2>
+    <a href="{{ url_for('dashboard.history_page') }}" class="text-link">View All History →</a>
+  </div>
+  <div id="recentHistoryGrid" class="history-cards-grid">
+    {% if recent_history %}
+      {% for item in recent_history %}
+        <article class="history-tile">
+          <img src="{{ item.image_url }}" alt="{{ item.produce_name }}" loading="lazy" />
+          <div class="history-tile-body">
+            <div class="history-tile-top">
+              <strong>{{ item.produce_name }}</strong>
+              <span class="cond-badge sm {{ 'healthy' if item.condition == 'Healthy' else 'rotten' }}">{{ item.condition }}</span>
+            </div>
+            <div class="history-meta">{{ "%.2f"|format(item.confidence) }}% confidence · {{ item.source }}</div>
+            <div class="history-time">{{ item.created_at }}</div>
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="muted" id="noHistoryNote">No predictions saved yet. Upload a fruit or vegetable image to start.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/webcam.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

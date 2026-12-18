@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}{{ project_title }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="nav-inner">
+        <a class="brand" href="{{ url_for('dashboard.landing') }}">
+          <span class="brand-badge" aria-hidden="true">AI</span>
+          <span class="brand-text">
+            <strong>{{ project_title }}</strong>
+            <small>28-Class CNN · Healthy &amp; Rotten Produce Inspector</small>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          {% if active_user %}
+            <span class="nav-welcome">Welcome, <strong>{{ active_user.full_name }}</strong></span>
+            <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}" href="{{ url_for('dashboard.dashboard_page') }}">Dashboard</a>
+            <a class="nav-link {% if request.path == '/history' %}active{% endif %}" href="{{ url_for('dashboard.history_page') }}">Prediction History</a>
+            <form action="{{ url_for('auth.logout') }}" method="post" class="inline-form">
+              <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+            </form>
+          {% else %}
+            <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="{{ url_for('dashboard.landing') }}">Home</a>
+            <a class="nav-link {% if request.path == '/login' %}active{% endif %}" href="{{ url_for('auth.login') }}">Login</a>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main class="page-wrap">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" role="status">
+            {% for category, msg in messages %}
+              <div class="flash flash-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>{{ project_title }}</span>
+        <span>Powered by TensorFlow / Keras CNN · Independent Human Detection · SQLite</span>
+      </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

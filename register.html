@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ project_title }}{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <h1>Create Account</h1>
+    <p class="muted">Register to classify fruits and vegetables and save your prediction history.</p>
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="auth-form">
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input id="full_name" name="full_name" type="text" value="{{ form.full_name if form else '' }}" placeholder="e.g. Ramesh Kumar" minlength="2" maxlength="80" required autocomplete="name" />
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" value="{{ form.email if form else '' }}" placeholder="you@example.com" required autocomplete="email" />
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="At least 6 characters" minlength="6" required autocomplete="new-password" />
+      </div>
+
+      <div class="field">
+        <label for="confirm_password">Confirm Password</label>
+        <input id="confirm_password" name="confirm_password" type="password" placeholder="Re-enter your password" minlength="6" required autocomplete="new-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Register</button>
+    </form>
+
+    <p class="auth-switch">
+      Already have an account? <a href="{{ url_for('auth.login') }}" class="text-link">Login here</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
